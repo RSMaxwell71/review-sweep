@@ -1,52 +1,70 @@
 ---
 name: review-sweep
-description: Runs a full code-review sweep on a branch or commit range in a fixed order (/code-review max, then silent-failure-hunter, pr-test-analyzer, comment-analyzer and the project's own reviewer agent), then dedupes and verifies the findings. Also updates itself: checks the third-party reviewers for new versions and changes and records them here. Use when the user asks for a full, thorough or comprehensive review, a review sweep, a pre-merge review of a PR, or to update the review sweep.
+description: Takes a branch or PR from review to merge in eight stages - a full code-review sweep in a fixed order (/code-review max, then silent-failure-hunter, pr-test-analyzer, comment-analyzer and the project's own reviewer agent), then fix, cleanup, OpenSpec archive, records, push and outside review, merge, tidy. With no arguments it works out where the branch stands and names the next step. Also updates itself by checking the third-party reviewers for new versions. Use when the user asks for a full, thorough or comprehensive review, a review sweep, a pre-merge review of a PR, what is left before a merge, to take a PR through to merge, to clean up after a merge, or to update the review sweep.
 ---
 
 # Review sweep
 
-Self-contained: needs Claude Code, the `code-review` skill and the `pr-review-toolkit` plugin.
-Everything else is optional and skipped when missing.
+Needs Claude Code, the `code-review` skill and the `pr-review-toolkit` plugin. Every other
+tool is optional; a stage whose tool is missing skips itself. `<skill>` below is this
+skill's folder (normally `~/.claude/skills/review-sweep`).
 
-## The sweep
+## Hard rules
 
-Target: a commit range `BASE..HEAD` or a PR branch, in the project's own folder or worktree.
-Reviews are read-only: tell every reviewer to edit nothing, commit nothing and run no full
-test suite (a single test file is fine).
+- Never push, merge or delete a branch or worktree without asking the user first.
+- Never push the default branch. The merge is always the user's act.
+- Never start a paid review (Greptile, `/code-review ultra`) unless the user asks.
+- `/code-review max` runs in the main session, never from a subagent.
 
+## Where am I
+
+Every `/review-sweep` call, with or without a subcommand (except `update` and `help`),
+starts here: from the project folder run
+
+```sh
+python3 <skill>/scripts/where.py            # add --branch <name> or --base <ref> if needed
 ```
-- [ ] 1. /code-review max                        (main session, alone)
-- [ ] 2. pr-review-toolkit:silent-failure-hunter
-- [ ] 3. pr-review-toolkit:pr-test-analyzer
-- [ ] 4. pr-review-toolkit:comment-analyzer
-- [ ] 5. the project's own reviewer agent         (skip if the project has none)
-- [ ] 6. dedupe and verify
-- [ ] 7. report (and record, if a ledger is installed)
-```
 
-1. **`/code-review max`**: call the Skill tool with `code-review`, args `max BASE..HEAD`, in
-   the main session. Never from a subagent: started that way its coordinator ends before its
-   finders report and its verify step never runs. Wait for it to finish.
-2. to 5. **The four agents**: start them in one message so they run in parallel; the order
-   above is the order to list and report them in. Give each the range, the read-only rule and
-   this format: a numbered list of `severity (must-fix / should-fix / nit), file:line,
-   one-line summary, failure scenario`, ending `FINDINGS: <n>`. Step 5 is the project's
-   reviewer agent if `.claude/agents/` defines one (for example a `<project>-reviewer`).
-6. **Dedupe and verify**: merge the reports into distinct issues (most repeat). Check each
-   with a failing test, a repro, or a clear reading of the code. Findings /code-review max
-   left unverified get the same check. Mark the rest unverified.
-7. **Report** distinct issues by severity, with which step found each. If the `ledgerdemain`
-   command exists, record each run and finding with `ledgerdemain review` (its skill says
-   how). Fixing is a separate step the user asks for.
+Show the user its table (first column: stage number and name) and its `Next:` line (it names the stage, e.g. "stage 2 of 8, fix").
+It reads git, the ledger (`ledgerdemain`) and `openspec`; it writes nothing. "unknown" means
+the script cannot see it: outside review needs the Greptile MCP (stage 6 says how).
 
-Cost: step 1 is the costly one (about $32 of notional tokens on a 15-file diff on
-2026-12-12, and it helped hit the 5-hour usage limit). Warn the user before a large diff.
+## Subcommands
 
-Not in the sweep: Greptile (paid per review; only when the user asks), `/code-review ultra`
-(only the user can start it), and cleanup tools (`/simplify`, `code-simplifier`), which edit
-code and so run after the fixes.
+| Command | Does |
+|---|---|
+| `/review-sweep` | where am I, then offer the `Next:` stage |
+| `/review-sweep review` … `tidy` | where am I, then run that stage (any of the eight names below); if it is not the `Next:` stage, say so in one line and go on |
+| `/review-sweep next` | where am I, then run the `Next:` stage |
+| `/review-sweep update` | the Update section |
+| `/review-sweep help` | print this table and the stage table; run nothing |
 
-## Why these five
+Each subcommand also has its own command, `/review-sweep:<subcommand>` (e.g. `/review-sweep:fix`),
+from the repo's `commands/`; it calls this skill with that subcommand.
+
+Anything else: print this table and stop.
+
+## Stages
+
+Read a stage's file only when you run that stage.
+
+| # | Stage | File | Done when |
+|---|---|---|---|
+| 1 | review | [stages/01-review.md](stages/01-review.md) | review marker; findings verified |
+| 2 | fix | [stages/02-fix.md](stages/02-fix.md) | real findings fixed; tests marker at HEAD |
+| 3 | cleanup | [stages/03-cleanup.md](stages/03-cleanup.md) | a `cleanup:` commit after the review |
+| 4 | specs | [stages/04-specs.md](stages/04-specs.md) | no built OpenSpec change left unarchived |
+| 5 | record | [stages/05-record.md](stages/05-record.md) | tasks Done, decisions logged, ledger complete |
+| 6 | push | [stages/06-push.md](stages/06-push.md) | pushed (asked first); outside review settled |
+| 7 | merge | [stages/07-merge.md](stages/07-merge.md) | the user merged |
+| 8 | tidy | [stages/08-tidy.md](stages/08-tidy.md) | no merged branches or worktrees left (asked first) |
+
+The skill writes two markers with `where.py mark reviewed|tests` (stage 1, after a review;
+stages 2 and 3, after a green full suite). They live in the git dir, keyed by commit, so
+nothing is committed. Fixing starts only when the user asks; after that, go stage by stage
+and run `where.py` again between stages.
+
+## Why these five reviewers
 
 From 17 reviews of one 6-commit range (2026-12-12, 25 problems): every other tool's finds
 were all found by one of these too. Dropped: /code-review low, medium, high, xhigh;
@@ -67,8 +85,8 @@ Run when the user asks to update the review sweep, or on its schedule.
    <last update date>`. Propose a change to the five only when at least two sweeps show it:
    a dropped tool finding what none of the five found, or one of the five fully overlapped.
 4. **Write it down here**: update the versions table, add a dated line to the changelog,
-   and change the steps only for a proposal the user approves. Commit the skill's repository
-   if it is one; never push.
+   and change the review steps (`stages/01-review.md`) only for a proposal the user
+   approves. Commit the skill's repository if it is one; never push.
 5. Tell the user what changed, in a few lines.
 
 ### Versions
@@ -84,3 +102,13 @@ Run when the user asks to update the review sweep, or on its schedule.
 
 - 2026-12-12: first version. Order set by the user: /code-review max, silent-failure-hunter,
   pr-test-analyzer, comment-analyzer, the project's reviewer agent.
+- 2026-12-12: v2. Stage awareness: `/review-sweep` with no args runs `scripts/where.py` and
+  names the next step. The whole-PR pipeline in eight stages (review, fix, cleanup, specs,
+  record, push, merge, tidy), one reference file each. Cleanup is `/simplify` alone;
+  `pr-review-toolkit:code-simplifier` is not used (it carries JS/React standards).
+- 2026-12-12: cleanup's check of the /simplify diff uses ponytail-review (silent-failure-hunter
+  when ponytail is missing), at the user's word.
+- 2026-12-12: subcommands (`next`, `help`, the eight stage names, `update`) listed in SKILL.md;
+  every stage call shows where.py's table first, and its `Next:` line names the stage number.
+- 2026-12-12: where.py's table leads with each row's stage number and name; `/review-sweep:<subcommand>`
+  commands (`commands/`, linked by install.sh).

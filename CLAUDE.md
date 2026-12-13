@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Claude Code skill (`skill/`), not an app. `install.sh` symlinks `skill/` to
+`~/.claude/skills/review-sweep`, and `commands/` to
+`~/.claude/commands/review-sweep` (the `/review-sweep:<subcommand>` forms), so edits here are
+live in every session at once.
+The skill takes a branch from review to merge in eight stages; README.md explains it to users.
+
+## Commands
+
+```sh
+./install.sh                     # link the skill + enable the weekly systemd --user timer
+./install.sh --no-timer          # link the skill only
+cd skill/scripts && python3 -m unittest test_where                      # all tests
+cd skill/scripts && python3 -m unittest test_where.WhereTest.<test_name> # one test
+python3 skill/scripts/where.py   # stage table + Next: line, run from a project folder
+```
+
+No build, no lint, no dependencies: `where.py` is standard-library Python only; keep it so.
+
+## Architecture
+
+- `skill/SKILL.md` is the entry point: hard rules, the stage table, the Update procedure,
+  the reviewer-versions table and the changelog. Stage details live in `skill/stages/0N-*.md`,
+  read only when that stage runs. Keep SKILL.md's stage table, `where.py`'s `NEXT` map and the
+  stage files in step when a stage changes.
+- `skill/scripts/where.py` works out where a branch stands. It only reads git (plus
+  `ledgerdemain` and `openspec` if on PATH) and writes nothing except markers
+  (`where.py mark reviewed|tests`), stored in `<git-common-dir>/review-sweep/` keyed by
+  commit SHA, so no state is ever committed.
+- `test_where.py` builds throwaway git repos in a temp dir with a PATH holding only `git`,
+  so the optional tools are always absent in tests.
+- `systemd/review-sweep-update.sh` runs the SKILL.md Update section headless weekly via
+  `claude -p` with a fixed tool allowlist. It may update only the versions table and the
+  changelog and commit; it must never change the review order or push. The `.service` file
+  hardcodes `%h/Projects/apps/review-sweep`.
+
+## Rules the skill enforces (keep them when editing)
+
+- Never push, merge or delete a branch/worktree without asking; never push the default branch.
+- Never start a paid review (Greptile, `/code-review ultra`) unless the user asks.
+- `/code-review max` runs in the main session, never in a subagent.
+- The five-reviewer order changes only with the user's approval; record changes as a dated
+  line in the SKILL.md changelog.
