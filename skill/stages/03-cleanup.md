@@ -15,8 +15,10 @@ missing.
 2. **Commit** with the `cleanup:` prefix. `where.py` looks for it. If /simplify changed
    nothing, make no commit and say so; the stage stays "not done" and that is fine.
 3. **Tests**: full suite, then `python3 <skill>/scripts/where.py mark tests`.
-4. **Cheap review** of the cleanup commit only (`<sha>^..<sha>`): `silent-failure-hunter`
-   and the project's reviewer agent, in parallel, read-only. Fix what they verify (stage 2
+4. **Cheap review** of the cleanup commit only (`<sha>^..<sha>`): the `ponytail:ponytail-review`
+   skill (run through a general-purpose agent; it asks whether every line is needed and whether
+   behaviour changed, the two risks of a cleanup) and the project's reviewer agent, in
+   parallel, read-only. If ponytail is not installed, use `silent-failure-hunter` instead. Fix what they verify (stage 2
    rules), with plain fix commits.
 
 Next: stage 4, specs.

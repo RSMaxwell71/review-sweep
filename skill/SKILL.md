@@ -92,3 +92,5 @@ Run when the user asks to update the review sweep, or on its schedule.
   names the next step. The whole-PR pipeline in eight stages (review, fix, cleanup, specs,
   record, push, merge, tidy), one reference file each. Cleanup is `/simplify` alone;
   `pr-review-toolkit:code-simplifier` is not used (it carries JS/React standards).
+- 2026-12-12: cleanup's check of the /simplify diff uses ponytail-review (silent-failure-hunter
+  when ponytail is missing), at the user's word.
