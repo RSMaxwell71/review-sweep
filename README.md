@@ -30,8 +30,8 @@ Reviewing is stage one of eight, because a review that nobody acts on is just re
 8. tidy (merged branches and worktrees; it asks before deleting)
 
 Type `/review-sweep` with nothing after it and it works out where your branch stands and
-says what comes next, like a satnav that only knows one road. `/review-sweep fix` (or any
-stage) jumps straight there. The working-out is a small Python script
+says what comes next, like a satnav that only knows one road. `/review-sweep fix` or
+`/review-sweep:fix` (or any stage) jumps straight there. The working-out is a small Python script
 (`skill/scripts/where.py`) that reads git and leaves no state file behind, apart from two
 markers in `.git` it would rather not mention.
 

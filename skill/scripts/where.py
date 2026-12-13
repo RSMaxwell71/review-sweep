@@ -20,17 +20,21 @@ DONE, NOT, UNKNOWN, NA = "done", "not done", "unknown", "n/a"
 
 # Each stage row and the step that moves it forward.
 NEXT = {
-    "reviewed": "review — /review-sweep review",
-    "findings checked": "review — /review-sweep review (its verify step)",
-    "fixed": "fix — /review-sweep fix",
-    "tests pass": "fix — /review-sweep fix (run the full suite)",
-    "cleaned up": "cleanup — /review-sweep cleanup",
-    "specs archived": "specs — /review-sweep specs",
-    "pushed": "record, then push — /review-sweep record",
-    "outside review": "push — /review-sweep push (Greptile only if the user asks)",
-    "merged": "merge — the user's act; /review-sweep merge says if it is ready",
-    "tidy": "tidy — /review-sweep tidy",
+    "reviewed": "stage 1 of 8, review — /review-sweep review",
+    "findings checked": "stage 1 of 8, review — /review-sweep review (its verify step)",
+    "fixed": "stage 2 of 8, fix — /review-sweep fix",
+    "tests pass": "stage 2 of 8, fix — /review-sweep fix (run the full suite)",
+    "cleaned up": "stage 3 of 8, cleanup — /review-sweep cleanup",
+    "specs archived": "stage 4 of 8, specs — /review-sweep specs",
+    "pushed": "stage 5 of 8, record, then push — /review-sweep record",
+    "outside review": "stage 6 of 8, push — /review-sweep push (Greptile only if the user asks)",
+    "merged": "stage 7 of 8, merge — the user's act; /review-sweep merge says if it is ready",
+    "tidy": "stage 8 of 8, tidy — /review-sweep tidy",
 }
+# The pipeline stage (number and name) each row belongs to.
+STAGE = {"reviewed": "1 review", "findings checked": "1 review", "fixed": "2 fix",
+         "tests pass": "2 fix", "cleaned up": "3 cleanup", "specs archived": "4 specs",
+         "pushed": "5 record", "outside review": "6 push", "merged": "7 merge", "tidy": "8 tidy"}
 REAL = ("real-fixed", "real-deferred")
 
 
@@ -272,8 +276,9 @@ def main(argv=None):
         return mark(a.kind, a.sha)
     rows, nxt = survey(a.base, a.branch)
     w1, w2 = max(len(r[0]) for r in rows), max(len(r[1]) for r in rows)
+    w0 = max(len(s) for s in STAGE.values())
     for stage, state, ev in rows:
-        print(f"{stage:<{w1}}  {state:<{w2}}  {ev}")
+        print(f"{STAGE[stage]:<{w0}}  {stage:<{w1}}  {state:<{w2}}  {ev}")
     print(nxt)
 
 

@@ -18,17 +18,31 @@ skill's folder (normally `~/.claude/skills/review-sweep`).
 
 ## Where am I
 
-`/review-sweep` with no arguments: from the project folder run
+Every `/review-sweep` call, with or without a subcommand (except `update` and `help`),
+starts here: from the project folder run
 
 ```sh
 python3 <skill>/scripts/where.py            # add --branch <name> or --base <ref> if needed
 ```
 
-Show the user its table and its `Next:` line, then offer that stage. It reads git, the
-ledger (`ledgerdemain`) and `openspec`; it writes nothing. "unknown" means the script cannot
-see it: outside review needs the Greptile MCP (stage 6 says how).
+Show the user its table (first column: stage number and name) and its `Next:` line (it names the stage, e.g. "stage 2 of 8, fix").
+It reads git, the ledger (`ledgerdemain`) and `openspec`; it writes nothing. "unknown" means
+the script cannot see it: outside review needs the Greptile MCP (stage 6 says how).
 
-`/review-sweep <stage>` jumps to that stage. `/review-sweep update` runs the Update section.
+## Subcommands
+
+| Command | Does |
+|---|---|
+| `/review-sweep` | where am I, then offer the `Next:` stage |
+| `/review-sweep review` … `tidy` | where am I, then run that stage (any of the eight names below); if it is not the `Next:` stage, say so in one line and go on |
+| `/review-sweep next` | where am I, then run the `Next:` stage |
+| `/review-sweep update` | the Update section |
+| `/review-sweep help` | print this table and the stage table; run nothing |
+
+Each subcommand also has its own command, `/review-sweep:<subcommand>` (e.g. `/review-sweep:fix`),
+from the repo's `commands/`; it calls this skill with that subcommand.
+
+Anything else: print this table and stop.
 
 ## Stages
 
@@ -94,3 +108,7 @@ Run when the user asks to update the review sweep, or on its schedule.
   `pr-review-toolkit:code-simplifier` is not used (it carries JS/React standards).
 - 2026-12-12: cleanup's check of the /simplify diff uses ponytail-review (silent-failure-hunter
   when ponytail is missing), at the user's word.
+- 2026-12-12: subcommands (`next`, `help`, the eight stage names, `update`) listed in SKILL.md;
+  every stage call shows where.py's table first, and its `Next:` line names the stage number.
+- 2026-12-12: where.py's table leads with each row's stage number and name; `/review-sweep:<subcommand>`
+  commands (`commands/`, linked by install.sh).

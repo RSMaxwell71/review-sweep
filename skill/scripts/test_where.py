@@ -1,5 +1,6 @@
 """Tests for where.py: throwaway git repos in a temp dir. Run: python3 -m unittest test_where."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -48,14 +49,15 @@ class WhereTest(unittest.TestCase):
 
     def state(self, stage, *args):
         for line in self.where(*args).splitlines():
-            if line.startswith(stage + "  "):
-                return line[len(stage):].strip().split("  ")[0]
+            cols = re.split(r" {2,}", line)
+            if len(cols) > 2 and cols[1] == stage:
+                return cols[2]
         self.fail(f"no row {stage}")
 
     def test_fresh_branch_needs_review(self):
         out = self.where()
         self.assertEqual(self.state("reviewed"), "not done")
-        self.assertTrue(out.strip().endswith("Next: review — /review-sweep review"))
+        self.assertTrue(out.strip().endswith("Next: stage 1 of 8, review — /review-sweep review"))
 
     def test_review_marker_then_fixes(self):
         self.where("mark", "reviewed")
