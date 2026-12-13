@@ -16,6 +16,28 @@ technically.
 Then it merges the repeats, checks each finding, and reports. It does not fix anything
 unless you ask.
 
+## The rest of the PR
+
+Reviewing is stage one of eight, because a review that nobody acts on is just reading.
+
+1. review (the order above)
+2. fix (tests first, then the full suite)
+3. cleanup (`/simplify`, then a cheap second look at what it did)
+4. specs (archive finished OpenSpec changes, if you use OpenSpec)
+5. record (Backlog tasks, decision log, ledger, if you keep them)
+6. push and outside review (it asks first; Greptile only if you say so)
+7. merge (yours; it only tells you it is ready)
+8. tidy (merged branches and worktrees; it asks before deleting)
+
+Type `/review-sweep` with nothing after it and it works out where your branch stands and
+says what comes next, like a satnav that only knows one road. `/review-sweep fix` (or any
+stage) jumps straight there. The working-out is a small Python script
+(`skill/scripts/where.py`) that reads git and leaves no state file behind, apart from two
+markers in `.git` it would rather not mention.
+
+Stages whose tools you do not have skip themselves. It never pushes, merges or deletes
+without asking, and never spends money on a review you did not ask for.
+
 ## Install
 
 ```sh
