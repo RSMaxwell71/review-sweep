@@ -34,7 +34,7 @@ NEXT = {
 # The pipeline stage (number and name) each row belongs to.
 STAGE = {"reviewed": "1 review", "findings checked": "1 review", "fixed": "2 fix",
          "tests pass": "2 fix", "cleaned up": "3 cleanup", "specs archived": "4 specs",
-         "pushed": "5 record", "outside review": "6 push", "merged": "7 merge", "tidy": "8 tidy"}
+         "pushed": "6 push", "outside review": "6 push", "merged": "7 merge", "tidy": "8 tidy"}
 REAL = ("real-fixed", "real-deferred")
 
 
