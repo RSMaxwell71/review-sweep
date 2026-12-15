@@ -13,7 +13,7 @@ The skill takes a branch from review to merge in eight stages; README.md explain
 ```sh
 ./install.sh                     # link the skill + enable the weekly systemd --user timer
 ./install.sh --no-timer          # link the skill only
-cd skill/scripts && python3 -m unittest test_where                      # all tests
+cd skill/scripts && python3 -m unittest                              # all tests
 cd skill/scripts && python3 -m unittest test_where.WhereTest.<test_name> # one test
 python3 skill/scripts/where.py   # stage table + Next: line, run from a project folder
 ```
@@ -33,9 +33,15 @@ No build, no lint, no dependencies: `where.py` is standard-library Python only; 
 - `test_where.py` builds throwaway git repos in a temp dir with a PATH holding only `git`,
   so the optional tools are always absent in tests.
 - `systemd/review-sweep-update.sh` runs the SKILL.md Update section headless weekly via
-  `claude -p` with a fixed tool allowlist. It may update only the versions table and the
-  changelog and commit; it must never change the review order or push. The `.service` file
-  hardcodes `%h/Projects/apps/review-sweep`.
+  `claude -p` with a fixed tool allowlist. It runs in a separate git worktree on a new branch
+  `review-sweep-update/<YYYY-MM-DD>` started from local `main`, never in the checkout. It
+  may update only the versions table and the changelog and commit; it must never change the
+  review order or push. The worktree is always removed, the branch is kept only when it holds
+  a commit, and an existing branch is never overwritten. The `.service` file hardcodes
+  `%h/Projects/apps/review-sweep`.
+- `test_update.py` builds throwaway repos in a temp dir with fake `claude` and `notify-send`
+  scripts on PATH and `HOME` in the temp dir, so no test calls the real tools or touches
+  `~/.local/state`.
 
 ## Rules the skill enforces (keep them when editing)
 

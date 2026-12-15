@@ -1,10 +1,70 @@
 #!/bin/sh
-# Weekly: the review-sweep skill's Update procedure, headless. Log and a desktop notice.
-LOG="$HOME/.local/state/review-sweep/update.log"; mkdir -p "$(dirname "$LOG")"
+# Weekly: the review-sweep skill's Update procedure, headless, in its own worktree and branch.
+# Log and a desktop notice.
+STATE="$HOME/.local/state/review-sweep"
+LOG="$STATE/update.log"; mkdir -p "$STATE"
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-{ echo "== $(date -Is)"
-  claude -p "/review-sweep update. Run its Update section. Headless: no user to approve, so do not change the sweep's steps; only update the versions table and the changelog (note any proposal there as 'proposed, awaiting the user'), commit, and end with a 3-line summary." \
+
+DATE=$(date +%F)
+BRANCH="review-sweep-update/$DATE"
+WORKTREE="$STATE/worktree-$DATE-$$"
+
+notify() {
+  if command -v notify-send >/dev/null; then
+    notify-send "review-sweep update" "$1"
+  fi
+}
+
+echo "== $(date -Is)" >>"$LOG"
+
+if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+  NOTICE="Branch $BRANCH already exists; stopping without changes."
+  echo "$NOTICE" >>"$LOG"
+  notify "$NOTICE"
+  exit 0
+fi
+
+if ! git worktree add -q -b "$BRANCH" "$WORKTREE" main >>"$LOG" 2>&1; then
+  NOTICE="Update failed: could not create a worktree for branch $BRANCH."
+  echo "$NOTICE" >>"$LOG"
+  notify "$NOTICE"
+  exit 1
+fi
+
+(
+  cd "$WORKTREE" || exit 1
+  claude -p "/review-sweep update. Run its Update section. You are in a separate worktree for this update: edit only files in your current folder, never ~/.claude/skills or another checkout. Headless: no user to approve, so do not change the sweep's steps; only update the versions table and the changelog (note any proposal there as 'proposed, awaiting the user'), commit, and end with a 3-line summary." \
     --permission-mode acceptEdits \
     --allowedTools "Read Edit Write WebSearch WebFetch Bash(claude --version) Bash(claude plugin list) Bash(ledgerdemain review report:*) Bash(git add:*) Bash(git commit:*) Bash(git log:*) Bash(git diff:*)"
-} >>"$LOG" 2>&1
-command -v notify-send >/dev/null && notify-send "review-sweep update" "$(tail -n 3 "$LOG")"
+) >>"$LOG" 2>&1
+STATUS=$?
+
+if [ "$STATUS" -ne 0 ]; then
+  echo "Update failed (exit $STATUS)." >>"$LOG"
+fi
+
+HAS_COMMIT=0
+if [ "$(git rev-list --count "main..$BRANCH")" -gt 0 ]; then
+  HAS_COMMIT=1
+fi
+
+if ! git worktree remove --force "$WORKTREE" >>"$LOG" 2>&1; then
+  rm -rf "$WORKTREE"
+  git worktree prune >>"$LOG" 2>&1
+fi
+
+if [ "$HAS_COMMIT" -eq 0 ]; then
+  git branch -D "$BRANCH" >>"$LOG" 2>&1
+fi
+
+if [ "$HAS_COMMIT" -eq 1 ]; then
+  NOTICE="Branch $BRANCH has the update. Push it and open a pull request."
+elif [ "$STATUS" -ne 0 ]; then
+  NOTICE="Update failed (exit $STATUS); nothing committed, branch $BRANCH removed."
+else
+  NOTICE="No changes to update; branch $BRANCH removed."
+fi
+
+echo "$NOTICE" >>"$LOG"
+notify "$NOTICE"
+exit "$STATUS"
