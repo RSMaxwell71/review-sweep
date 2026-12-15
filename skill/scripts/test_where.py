@@ -81,6 +81,14 @@ class WhereTest(unittest.TestCase):
         self.commit("cleanup: simplify")
         self.assertEqual(self.state("cleaned up"), "done")
 
+    def test_cleanup_still_counts_after_a_later_review(self):
+        self.where("mark", "reviewed")
+        self.commit("cleanup: simplify")
+        self.commit("fix round")
+        self.where("mark", "reviewed")
+        self.assertEqual(self.state("cleaned up"), "done")
+        self.assertIn("before the last review", self.where())
+
     def test_pushed_and_ahead(self):
         self.assertEqual(self.state("pushed"), "not done")
         self.git("push", "-q", "-u", "origin", "feature")

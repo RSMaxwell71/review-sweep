@@ -93,10 +93,10 @@ Run when the user asks to update the review sweep, or on its schedule.
 
 | Tool | Version | Checked |
 |---|---|---|
-| Claude Code (`/code-review`) | 2.1.346 | 2026-12-12 |
-| pr-review-toolkit | 1.0.1 | 2026-12-12 |
-| greptile plugin | 1.3.1 | 2026-12-12 |
-| multipass-code-review | synced, no version | 2026-12-12 |
+| Claude Code (`/code-review`) | 2.1.346 | 2026-12-14 |
+| pr-review-toolkit | 1.0.1 | 2026-12-14 |
+| greptile plugin | 1.3.1 | 2026-12-14 |
+| multipass-code-review | synced, no version | 2026-12-14 |
 
 ### Changelog
 
@@ -112,3 +112,8 @@ Run when the user asks to update the review sweep, or on its schedule.
   every stage call shows where.py's table first, and its `Next:` line names the stage number.
 - 2026-12-12: where.py's table leads with each row's stage number and name; `/review-sweep:<subcommand>`
   commands (`commands/`, linked by install.sh).
+- 2026-12-14: update. No version changes; no newer Greptile changelog or price entry found.
+  Ledger since 2026-12-12 (119 runs): two dropped tools kept finding issues no other reviewer
+  found: type-design-analyzer (14 runs, 55 unique) and pr-review-toolkit:code-reviewer on Opus
+  (17 runs, 30 unique). Proposed, awaiting the user: add one or both to the five. The report
+  counts "unique" across all reviewers on a range, not per sweep against the five; check first.

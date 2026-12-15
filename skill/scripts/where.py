@@ -34,7 +34,7 @@ NEXT = {
 # The pipeline stage (number and name) each row belongs to.
 STAGE = {"reviewed": "1 review", "findings checked": "1 review", "fixed": "2 fix",
          "tests pass": "2 fix", "cleaned up": "3 cleanup", "specs archived": "4 specs",
-         "pushed": "5 record", "outside review": "6 push", "merged": "7 merge", "tidy": "8 tidy"}
+         "pushed": "6 push", "outside review": "6 push", "merged": "7 merge", "tidy": "8 tidy"}
 REAL = ("real-fixed", "real-deferred")
 
 
@@ -233,9 +233,15 @@ def survey(base_arg=None, branch_arg=None):
     # Cleaned up: a `cleanup:` commit after the review.
     subjects = dict(line.split(" ", 1) for line in git("log", "--format=%H %s", f"{base}..{head}").splitlines()
                     if " " in line) if base else {}
-    clean = next((c for c in since if subjects.get(c, "").startswith("cleanup:")), None)
-    row("cleaned up", DONE if clean else NOT,
-        f"cleanup commit {short(clean)}" if clean else "no `cleanup:` commit after the review")
+    is_clean = lambda c: subjects.get(c, "").startswith("cleanup:")
+    clean = next((c for c in since if is_clean(c)), None)
+    # A cleanup already made counts even if a later fix round moved the review marker past it:
+    # cleanup runs once per PR, not once per review round.
+    earlier = None if clean else next((c for c in subjects if is_clean(c)), None)
+    row("cleaned up", DONE if clean or earlier else NOT,
+        f"cleanup commit {short(clean)}" if clean else
+        f"cleanup commit {short(earlier)}, before the last review" if earlier else
+        "no `cleanup:` commit in this range")
 
     row("specs archived", *specs_state(branch))
 
