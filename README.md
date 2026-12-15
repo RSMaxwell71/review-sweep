@@ -50,8 +50,13 @@ Needs Claude Code, the `code-review` skill and the `pr-review-toolkit` plugin.
 ## It updates itself (a little)
 
 Once a week it checks the reviewers' versions and changelogs and writes what changed into
-the skill. It never changes the order on its own; it proposes, you decide. Ask Claude to
-"update the review sweep" to run it by hand.
+the skill. The headless run works in its own git worktree on a new branch
+`review-sweep-update/<YYYY-MM-DD>` started from local `main`, so your own checkout is left
+alone. It never pushes: if it committed something it keeps the branch and tells you to push
+it and open a pull request; if there is nothing to update it removes the branch. It refuses
+to overwrite an existing branch, including a second run on the same day. It never changes
+the order on its own; it proposes, you decide. Ask Claude to "update the review sweep" to
+run it by hand.
 
 If [ledgerdemain](https://github.com/RSMaxwell71/ledgerdemain) is installed, the sweep also
 records what each reviewer cost and found, which is how this list was chosen in the first
