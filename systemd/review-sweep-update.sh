@@ -35,7 +35,8 @@ fi
   cd "$WORKTREE" || exit 1
   claude -p "/review-sweep update. Run its Update section. You are in a separate worktree for this update: edit only files in your current folder, never ~/.claude/skills or another checkout. Headless: no user to approve, so do not change the sweep's steps; only update the versions table and the changelog (note any proposal there as 'proposed, awaiting the user'), commit, and end with a 3-line summary." \
     --permission-mode acceptEdits \
-    --allowedTools "Read Edit Write WebSearch WebFetch Bash(claude --version) Bash(claude plugin list) Bash(ledgerdemain review report:*) Bash(git add:*) Bash(git commit:*) Bash(git log:*) Bash(git diff:*)"
+    --settings '{"permissions":{"blockWritesOutsideWorkingDirectories":true}}' \
+    --allowedTools "Read WebSearch WebFetch Bash(claude --version) Bash(claude plugin list) Bash(ledgerdemain review report:*) Bash(git add:*) Bash(git commit:*) Bash(git log:*) Bash(git diff:*)"
 ) >>"$LOG" 2>&1
 STATUS=$?
 

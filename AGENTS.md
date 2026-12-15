@@ -33,7 +33,9 @@ No build, no lint, no dependencies: `where.py` is standard-library Python only; 
 - `test_where.py` builds throwaway git repos in a temp dir with a PATH holding only `git`,
   so the optional tools are always absent in tests.
 - `systemd/review-sweep-update.sh` runs the SKILL.md Update section headless weekly via
-  `claude -p` with a fixed tool allowlist. It runs in a separate git worktree on a new branch
+  `claude -p` with a fixed tool allowlist (no bare `Edit`/`Write`) and `--settings` setting
+  `permissions.blockWritesOutsideWorkingDirectories` to `true`, so it can edit only inside its
+  worktree. It runs in a separate git worktree on a new branch
   `review-sweep-update/<YYYY-MM-DD>` started from local `main`, never in the checkout. It
   may update only the versions table and the changelog and commit; it must never change the
   review order or push. The worktree is always removed, the branch is kept only when it holds

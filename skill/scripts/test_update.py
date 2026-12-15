@@ -1,4 +1,5 @@
 """Tests for systemd/review-sweep-update.sh: throwaway git repos and a fake claude."""
+import json
 import os
 import shlex
 import shutil
@@ -65,6 +66,21 @@ class UpdateTest(unittest.TestCase):
 
     def claude_noop(self, status=0):
         self.fake("claude", "exit %d\n" % status)
+
+    def claude_records_args(self):
+        self.args_file = os.path.join(self.tmp, "claude-args")
+        self.fake("claude",
+                  "printf '%s\\n' \"$@\" > " + shlex.quote(self.args_file) + "\n"
+                  "exit 0\n")
+
+    def recorded_args(self):
+        with open(self.args_file) as f:
+            return f.read().splitlines()
+
+    def flag_value(self, args, flag):
+        values = [args[i + 1] for i, arg in enumerate(args[:-1]) if arg == flag]
+        self.assertEqual(len(values), 1, "expected one %s in %r" % (flag, args))
+        return values[0]
 
     def run_update(self):
         script = os.path.join(self.repo, "systemd", "review-sweep-update.sh")
@@ -159,6 +175,28 @@ class UpdateTest(unittest.TestCase):
         log = self.log_text()
         self.assertIn(self.branch, log)
         self.assertIn("exists", log.lower())
+
+    def test_claude_blocks_writes_outside_worktree(self):
+        self.claude_records_args()
+        result = self.run_update()
+        self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
+        settings = json.loads(self.flag_value(self.recorded_args(), "--settings"))
+        self.assertIs(settings["permissions"]["blockWritesOutsideWorkingDirectories"], True)
+
+    def test_claude_allowed_tools_has_no_bare_edit_or_write(self):
+        self.claude_records_args()
+        result = self.run_update()
+        self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
+        tokens = self.flag_value(self.recorded_args(), "--allowedTools").split()
+        self.assertNotIn("Edit", tokens)
+        self.assertNotIn("Write", tokens)
+
+    def test_claude_keeps_accept_edits(self):
+        self.claude_records_args()
+        result = self.run_update()
+        self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
+        self.assertEqual(self.flag_value(self.recorded_args(), "--permission-mode"),
+                         "acceptEdits")
 
     def test_branch_kept_notice(self):
         self.claude_commits()
