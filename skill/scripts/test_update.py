@@ -1,7 +1,6 @@
 """Tests for systemd/review-sweep-update.sh: throwaway git repos and a fake claude."""
 import json
 import os
-import re
 import shlex
 import shutil
 import subprocess
@@ -94,6 +93,10 @@ class UpdateTest(unittest.TestCase):
         with open(self.log) as f:
             return f.read()
 
+    def notice_text(self):
+        with open(self.notice) as f:
+            return f.read()
+
     def branch_exists(self, name):
         return subprocess.run(
             ["git", "show-ref", "--verify", "--quiet", "refs/heads/" + name],
@@ -142,6 +145,7 @@ class UpdateTest(unittest.TestCase):
         self.assertFalse(self.branch_exists(self.branch))
         self.assertEqual(self.worktrees(), [os.path.realpath(self.repo)])
         self.assertIn("no changes", self.log_text().lower())
+        self.assertIn(self.log, self.notice_text())
 
     def test_uncommitted_edit_is_reported(self):
         self.fake("claude", 'echo "lost edit" >> file.txt\nexit 0\n')
@@ -149,17 +153,10 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
         self.assertFalse(self.branch_exists(self.branch))
         self.assertEqual(self.worktrees(), [os.path.realpath(self.repo)])
-        with open(self.notice) as f:
-            notice = f.read()
+        notice = self.notice_text()
         self.assertIn("uncommitted", notice)
         self.assertNotIn("no changes", notice.lower())
         self.assertIn("+lost edit", self.log_text())
-
-    def test_no_commit_notice_names_the_log(self):
-        self.claude_noop()
-        self.run_update()
-        with open(self.notice) as f:
-            self.assertIn(self.log, f.read())
 
     def test_update_fails(self):
         self.claude_noop(status=1)
@@ -202,21 +199,16 @@ class UpdateTest(unittest.TestCase):
         settings = json.loads(self.flag_value(self.recorded_args(), "--settings"))
         self.assertIs(settings["permissions"]["blockWritesOutsideWorkingDirectories"], True)
 
-    def test_claude_allowed_tools_has_no_bare_edit_or_write(self):
+    def test_claude_allowed_tools(self):
+        # Exact, so any new rule is a deliberate choice. Left out on purpose: bare Edit and
+        # Write (they reach outside the worktree), git log and git diff (--output does too).
         self.claude_records_args()
         result = self.run_update()
         self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
-        allowed = self.flag_value(self.recorded_args(), "--allowedTools")
-        tokens = re.split(r"[,\s]+", allowed)  # claude takes commas or spaces
-        self.assertNotIn("Edit", tokens)
-        self.assertNotIn("Write", tokens)
-
-    def test_claude_allowed_tools_has_no_git_log_or_diff(self):
-        self.claude_records_args()
-        result = self.run_update()
-        self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
-        allowed = self.flag_value(self.recorded_args(), "--allowedTools")
-        self.assertNotRegex(allowed, r"git (log|diff)")  # both can write files with --output
+        self.assertEqual(
+            self.flag_value(self.recorded_args(), "--allowedTools"),
+            "Read WebSearch WebFetch Bash(claude --version) Bash(claude plugin list) "
+            "Bash(ledgerdemain review report:*) Bash(git add:*) Bash(git commit:*)")
 
     def test_claude_keeps_accept_edits(self):
         self.claude_records_args()
@@ -230,9 +222,7 @@ class UpdateTest(unittest.TestCase):
         result = self.run_update()
         self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
         self.assertTrue(self.branch_exists(self.branch))
-        with open(self.notice) as f:
-            notice = f.read()
-        for text in (notice, self.log_text()):
+        for text in (self.notice_text(), self.log_text()):
             self.assertIn(self.branch, text)
             self.assertIn("push", text.lower())
             self.assertIn("pull request", text.lower())

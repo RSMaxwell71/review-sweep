@@ -51,7 +51,9 @@ fi
 
 # The worktree goes next, so keep any edit Claude did not commit in the log.
 UNCOMMITTED=$(git -C "$WORKTREE" status --porcelain 2>>"$LOG")
+LEFTOVER=
 if [ -n "$UNCOMMITTED" ]; then
+  LEFTOVER=" It left uncommitted edits; their diff is in $LOG."
   echo "Uncommitted edits, discarded with the worktree:" >>"$LOG"
   git -C "$WORKTREE" add -A >>"$LOG" 2>&1
   git -C "$WORKTREE" diff --cached >>"$LOG" 2>&1
@@ -75,9 +77,7 @@ elif [ -n "$UNCOMMITTED" ]; then
 else
   NOTICE="No changes committed; branch $BRANCH removed. Claude's summary is in $LOG."
 fi
-if [ -n "$UNCOMMITTED" ]; then
-  NOTICE="$NOTICE It left uncommitted edits; their diff is in $LOG."
-fi
+NOTICE="$NOTICE$LEFTOVER"
 
 echo "$NOTICE" >>"$LOG"
 notify "$NOTICE"
