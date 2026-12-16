@@ -1,6 +1,7 @@
 """Tests for systemd/review-sweep-update.sh: throwaway git repos and a fake claude."""
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -142,6 +143,24 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(self.worktrees(), [os.path.realpath(self.repo)])
         self.assertIn("no changes", self.log_text().lower())
 
+    def test_uncommitted_edit_is_reported(self):
+        self.fake("claude", 'echo "lost edit" >> file.txt\nexit 0\n')
+        result = self.run_update()
+        self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
+        self.assertFalse(self.branch_exists(self.branch))
+        self.assertEqual(self.worktrees(), [os.path.realpath(self.repo)])
+        with open(self.notice) as f:
+            notice = f.read()
+        self.assertIn("uncommitted", notice)
+        self.assertNotIn("no changes", notice.lower())
+        self.assertIn("+lost edit", self.log_text())
+
+    def test_no_commit_notice_names_the_log(self):
+        self.claude_noop()
+        self.run_update()
+        with open(self.notice) as f:
+            self.assertIn(self.log, f.read())
+
     def test_update_fails(self):
         self.claude_noop(status=1)
         result = self.run_update()
@@ -187,9 +206,17 @@ class UpdateTest(unittest.TestCase):
         self.claude_records_args()
         result = self.run_update()
         self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
-        tokens = self.flag_value(self.recorded_args(), "--allowedTools").split()
+        allowed = self.flag_value(self.recorded_args(), "--allowedTools")
+        tokens = re.split(r"[,\s]+", allowed)  # claude takes commas or spaces
         self.assertNotIn("Edit", tokens)
         self.assertNotIn("Write", tokens)
+
+    def test_claude_allowed_tools_has_no_git_log_or_diff(self):
+        self.claude_records_args()
+        result = self.run_update()
+        self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
+        allowed = self.flag_value(self.recorded_args(), "--allowedTools")
+        self.assertNotRegex(allowed, r"git (log|diff)")  # both can write files with --output
 
     def test_claude_keeps_accept_edits(self):
         self.claude_records_args()

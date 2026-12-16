@@ -26,7 +26,11 @@ otherwise delete it. It SHALL NOT push.
 
 #### Scenario: Nothing to update
 - **WHEN** the update makes no commit
-- **THEN** the branch and the worktree are both gone, and the log says no changes
+- **THEN** the branch and the worktree are both gone, the log says no changes, and the notice names the log
+
+#### Scenario: Edits left uncommitted
+- **WHEN** the update edits files and commits nothing
+- **THEN** the branch and the worktree are both gone, the log holds the diff, and the notice says uncommitted edits were left
 
 #### Scenario: The update fails
 - **WHEN** the update command exits with an error
@@ -48,10 +52,15 @@ needs a push and a pull request.
 - **WHEN** the update commits a change
 - **THEN** the notice names `review-sweep-update/<date>` and says to push it and open a pull request
 
-### Requirement: The update's Claude run cannot write outside its worktree
+### Requirement: Claude's file tools cannot write outside the update's worktree
 The weekly update script SHALL start `claude -p` with
 `permissions.blockWritesOutsideWorkingDirectories` set to `true` through `--settings`, and
-SHALL NOT name `Edit` or `Write` without a path in `--allowedTools`.
+SHALL NOT name `Edit` or `Write` without a path in `--allowedTools`. The setting needs
+Claude Code 2.1.314 or later; the script does not check the version.
+
+The setting covers Claude's file tools (Edit, Write, NotebookEdit), not shell commands. It
+also allows writes in any folder listed in `permissions.additionalDirectories` in the user's
+own Claude Code settings, which the script does not override.
 
 #### Scenario: The flags the script passes
 - **WHEN** the script starts the update
@@ -60,6 +69,18 @@ SHALL NOT name `Edit` or `Write` without a path in `--allowedTools`.
 #### Scenario: An edit aimed at the main checkout
 - **WHEN** the update tries to edit a file outside its worktree, such as the skill through `~/.claude/skills/review-sweep`
 - **THEN** Claude Code refuses the edit and the main checkout is unchanged
+
+### Requirement: The script approves no git command that can write to any path
+The script SHALL NOT name `git log` or `git diff` in `--allowedTools`, because both write to
+any path with `--output`. Claude Code runs their read-only forms without a rule.
+
+#### Scenario: The git rules the script passes
+- **WHEN** the script starts the update
+- **THEN** its `--allowedTools` value has no `git log` or `git diff` rule
+
+#### Scenario: A git command that writes a file
+- **WHEN** the update runs `git log` or `git diff` with `--output=<path>`
+- **THEN** Claude Code refuses the command and the file is unchanged
 
 ### Requirement: Edits inside the worktree still need no approval
 The script SHALL keep `--permission-mode acceptEdits`, so the update can edit the versions

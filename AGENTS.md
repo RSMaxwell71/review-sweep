@@ -33,13 +33,15 @@ No build, no lint, no dependencies: `where.py` is standard-library Python only; 
 - `test_where.py` builds throwaway git repos in a temp dir with a PATH holding only `git`,
   so the optional tools are always absent in tests.
 - `systemd/review-sweep-update.sh` runs the SKILL.md Update section headless weekly via
-  `claude -p` with a fixed tool allowlist (no bare `Edit`/`Write`) and `--settings` setting
-  `permissions.blockWritesOutsideWorkingDirectories` to `true`, so it can edit only inside its
-  worktree. It runs in a separate git worktree on a new branch
-  `review-sweep-update/<YYYY-MM-DD>` started from local `main`, never in the checkout. It
-  may update only the versions table and the changelog and commit; it must never change the
-  review order or push. The worktree is always removed, the branch is kept only when it holds
-  a commit, and an existing branch is never overwritten. The `.service` file hardcodes
+  `claude -p` with a fixed tool allowlist (no bare `Edit`/`Write`, no `git log`/`git diff`:
+  their `--output` writes anywhere) and `--settings` setting
+  `permissions.blockWritesOutsideWorkingDirectories` to `true`, so Claude's file tools can
+  edit only inside its worktree and any `additionalDirectories` in the user's settings. It
+  runs in a separate git worktree on a new branch `review-sweep-update/<YYYY-MM-DD>` started
+  from local `main`, never in the checkout. It may update only the versions table and the
+  changelog and commit; it must never change the review order or push. The worktree is always
+  removed, the branch is kept only when it holds a commit (edits left uncommitted go to the
+  log), and an existing branch is never overwritten. The `.service` file hardcodes
   `%h/Projects/apps/review-sweep`.
 - `test_update.py` builds throwaway repos in a temp dir with fake `claude` and `notify-send`
   scripts on PATH and `HOME` in the temp dir, so no test calls the real tools or touches
