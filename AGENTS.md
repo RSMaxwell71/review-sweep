@@ -39,10 +39,10 @@ No build, no lint, no dependencies: `where.py` is standard-library Python only; 
   edit only inside its worktree and any `additionalDirectories` in the user's settings. It
   runs in a separate git worktree on a new branch `review-sweep-update/<YYYY-MM-DD>` started
   from local `main`, never in the checkout. It may update only the versions table and the
-  changelog and commit; it must never change the review order or push. The worktree is always
-  removed, the branch is kept only when it holds a commit (edits left uncommitted go to the
-  log), and an existing branch is never overwritten. The `.service` file hardcodes
-  `%h/Projects/apps/review-sweep`.
+  changelog and commit; it must never change the review order or push. The worktree is
+  removed and the branch is kept only when it holds a commit. Edits left uncommitted go to
+  the log; if that fails, the worktree and branch both stay. An existing branch is never
+  overwritten. The `.service` file hardcodes `%h/Projects/apps/review-sweep`.
 - `test_update.py` builds throwaway repos in a temp dir with fake `claude` and `notify-send`
   scripts on PATH and `HOME` in the temp dir, so no test calls the real tools or touches
   `~/.local/state`.

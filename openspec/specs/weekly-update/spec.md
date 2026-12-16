@@ -24,6 +24,9 @@ The script SHALL remove its worktree when the run ends, whether the update succe
 failed. It SHALL keep the branch only when the branch holds at least one new commit, and
 otherwise delete it. It SHALL NOT push.
 
+The one exception: when uncommitted edits cannot be saved to the log, the script SHALL keep
+the worktree and the branch, because the worktree holds the only copy.
+
 #### Scenario: Nothing to update
 - **WHEN** the update makes no commit
 - **THEN** the branch and the worktree are both gone, the log says no changes, and the notice names the log
@@ -31,6 +34,10 @@ otherwise delete it. It SHALL NOT push.
 #### Scenario: Edits left uncommitted
 - **WHEN** the update edits files and commits nothing
 - **THEN** the branch and the worktree are both gone, the log holds the diff, and the notice says uncommitted edits were left
+
+#### Scenario: Uncommitted edits that cannot be saved
+- **WHEN** the update leaves uncommitted edits and git cannot write their diff to the log
+- **THEN** the worktree and the branch are kept, and the notice names the worktree
 
 #### Scenario: The update fails
 - **WHEN** the update command exits with an error

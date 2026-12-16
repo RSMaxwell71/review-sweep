@@ -158,6 +158,23 @@ class UpdateTest(unittest.TestCase):
         self.assertNotIn("no changes", notice.lower())
         self.assertIn("+lost edit", self.log_text())
 
+    def test_unsaved_edit_keeps_the_worktree(self):
+        # A leftover index lock makes `git add` fail, so the diff cannot reach the log.
+        self.fake("claude", 'echo "lost edit" >> file.txt\n'
+                            'touch "$(git rev-parse --git-dir)/index.lock"\nexit 0\n')
+        result = self.run_update()
+        self.assertEqual(result.returncode, 0, result.stderr + self.log_text())
+        kept = [w for w in self.worktrees() if w != os.path.realpath(self.repo)]
+        self.assertEqual(len(kept), 1, self.log_text())
+        with open(os.path.join(kept[0], "file.txt")) as f:
+            self.assertIn("lost edit", f.read())
+        self.assertTrue(self.branch_exists(self.branch))
+        notice = self.notice_text()
+        self.assertIn(os.path.basename(kept[0]), notice)
+        self.assertIn("kept", notice)
+        self.assertNotIn("removed", notice)
+        self.assertNotIn("their diff is in", notice)
+
     def test_update_fails(self):
         self.claude_noop(status=1)
         result = self.run_update()

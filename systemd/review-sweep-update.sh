@@ -49,31 +49,39 @@ if [ "$(git rev-list --count "main..$BRANCH")" -gt 0 ]; then
   HAS_COMMIT=1
 fi
 
-# The worktree goes next, so keep any edit Claude did not commit in the log.
-UNCOMMITTED=$(git -C "$WORKTREE" status --porcelain 2>>"$LOG")
+# The worktree goes next, so first save any edit Claude did not commit to the log. If that
+# fails, keep the worktree: it holds the only copy.
+save_edits() {
+  echo "Uncommitted edits:"
+  git -C "$WORKTREE" add -A && git -C "$WORKTREE" diff --cached
+}
 LEFTOVER=
-if [ -n "$UNCOMMITTED" ]; then
+FATE=removed
+if UNCOMMITTED=$(git -C "$WORKTREE" status --porcelain 2>>"$LOG") && [ -z "$UNCOMMITTED" ]; then
+  :
+elif save_edits >>"$LOG" 2>&1; then
   LEFTOVER=" It left uncommitted edits; their diff is in $LOG."
-  echo "Uncommitted edits, discarded with the worktree:" >>"$LOG"
-  git -C "$WORKTREE" add -A >>"$LOG" 2>&1
-  git -C "$WORKTREE" diff --cached >>"$LOG" 2>&1
+else
+  LEFTOVER=" It left edits that could not be saved to the log; they are in $WORKTREE."
+  FATE=kept
 fi
 
-if ! git worktree remove --force "$WORKTREE" >>"$LOG" 2>&1; then
-  rm -rf "$WORKTREE"
-  git worktree prune >>"$LOG" 2>&1
-fi
-
-if [ "$HAS_COMMIT" -eq 0 ]; then
-  git branch -D "$BRANCH" >>"$LOG" 2>&1
+if [ "$FATE" = removed ]; then
+  if ! git worktree remove --force "$WORKTREE" >>"$LOG" 2>&1; then
+    rm -rf "$WORKTREE"
+    git worktree prune >>"$LOG" 2>&1
+  fi
+  if [ "$HAS_COMMIT" -eq 0 ]; then
+    git branch -D "$BRANCH" >>"$LOG" 2>&1
+  fi
 fi
 
 if [ "$HAS_COMMIT" -eq 1 ]; then
   NOTICE="Branch $BRANCH has the update. Push it and open a pull request."
 elif [ "$STATUS" -ne 0 ]; then
-  NOTICE="Update failed (exit $STATUS); nothing committed, branch $BRANCH removed."
-elif [ -n "$UNCOMMITTED" ]; then
-  NOTICE="The update committed nothing; branch $BRANCH removed."
+  NOTICE="Update failed (exit $STATUS); nothing committed, branch $BRANCH $FATE."
+elif [ -n "$LEFTOVER" ]; then
+  NOTICE="The update committed nothing; branch $BRANCH $FATE."
 else
   NOTICE="No changes committed; branch $BRANCH removed. Claude's summary is in $LOG."
 fi
