@@ -1,6 +1,6 @@
 ---
 name: review-sweep
-description: Takes a branch or PR from review to merge in eight stages - a full code-review sweep in a fixed order (/code-review max, then silent-failure-hunter, pr-test-analyzer, comment-analyzer and the project's own reviewer agent), then fix, cleanup, OpenSpec archive, records, push and outside review, merge, tidy. With no arguments it works out where the branch stands and names the next step. Also updates itself by checking the third-party reviewers for new versions. Use when the user asks for a full, thorough or comprehensive review, a review sweep, a pre-merge review of a PR, what is left before a merge, to take a PR through to merge, to clean up after a merge, or to update the review sweep.
+description: Takes a branch or PR from review to merge in eight stages - a full code-review sweep in a fixed order (/code-review high, then silent-failure-hunter, pr-test-analyzer, comment-analyzer and the project's own reviewer agent), then fix, cleanup, OpenSpec archive, records, push and outside review, merge, tidy. With no arguments it works out where the branch stands and names the next step. Also updates itself by checking the third-party reviewers for new versions. Use when the user asks for a full, thorough or comprehensive review, a review sweep, a pre-merge review of a PR, what is left before a merge, to take a PR through to merge, to clean up after a merge, or to update the review sweep.
 ---
 
 # Review sweep
@@ -14,7 +14,8 @@ skill's folder (normally `~/.claude/skills/review-sweep`).
 - Never push, merge or delete a branch or worktree without asking the user first.
 - Never push the default branch. The merge is always the user's act.
 - Never start a paid review (Greptile, `/code-review ultra`) unless the user asks.
-- `/code-review max` runs in the main session, never from a subagent.
+- `/code-review` runs at `high` unless the user asks for another level, always in the main
+  session, never from a subagent.
 
 ## Where am I
 
@@ -117,3 +118,4 @@ Run when the user asks to update the review sweep, or on its schedule.
   found: type-design-analyzer (14 runs, 55 unique) and pr-review-toolkit:code-reviewer on Opus
   (17 runs, 30 unique). Proposed, awaiting the user: add one or both to the five. The report
   counts "unique" across all reviewers on a range, not per sweep against the five; check first.
+- 2026-12-15: /code-review defaults to `high`, not `max`, at the user's word; `max` only when asked.
