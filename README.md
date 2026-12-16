@@ -7,7 +7,7 @@ technically.
 
 ## The order
 
-1. `/code-review max` (expensive, thorough, run on its own)
+1. `/code-review high` (run on its own; ask for `max` if you want the expensive one)
 2. `pr-review-toolkit:silent-failure-hunter`
 3. `pr-review-toolkit:pr-test-analyzer`
 4. `pr-review-toolkit:comment-analyzer`
@@ -64,5 +64,5 @@ place.
 
 ## Warranty
 
-None (MIT). It costs real tokens. `/code-review max` alone can eat a good part of a usage
+None (MIT). It costs real tokens. `/code-review` at `max` can alone eat a good part of a usage
 window.
