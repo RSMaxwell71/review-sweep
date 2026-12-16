@@ -49,7 +49,8 @@ No build, no lint, no dependencies: `where.py` is standard-library Python only; 
 
 - Never push, merge or delete a branch/worktree without asking; never push the default branch.
 - Never start a paid review (Greptile, `/code-review ultra`) unless the user asks.
-- `/code-review max` runs in the main session, never in a subagent.
+- `/code-review` runs at `high` unless the user asks for another level, always in the main
+  session, never in a subagent.
 - The five-reviewer order changes only with the user's approval; record changes as a dated
   line in the SKILL.md changelog.
 
